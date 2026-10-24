@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Isolation Forest - Learning Journey</title>
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Prism.js for code syntax highlighting -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-okaidia.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <!-- MathJax for mathematical formulas -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+    <h1>Isolation Forest: A Complete Learning Journey</h1>
+    <p class="timestamp">Started: November 6, 2025</p>
+
+    <div class="concept">
+        <h2>About This Tutorial</h2>
+        <p>This document tracks our learning journey through the Isolation Forest algorithm, based on the original 2008 paper by Liu, Ting, and Zhou. We focus on understanding the mathematical foundations and implementing practical examples.</p>
+
+        <h3>Learning Objectives</h3>
+        <ul>
+            <li>Understand the core principle of <em>isolation</em> vs. <em>profiling</em></li>
+            <li>Master the mathematics behind isolation trees and anomaly scoring</li>
+            <li>Implement the algorithm with Python examples</li>
+            <li>Understand practical considerations: sub-sampling, swamping, and masking</li>
+        </ul>
+    </div>
+
+    <div class="concept" id="concept-1">
+        <h2>Concept 1: The Fundamental Paradigm Shift - Isolation vs. Profiling</h2>
+        <p class="timestamp">Session 1</p>
+
+        <h3>Traditional Anomaly Detection Approach</h3>
+        <p>Most existing anomaly detection methods work by:</p>
+        <ol>
+            <li><strong>Building a profile of "normal" behavior</strong> - They learn what normal data looks like</li>
+            <li><strong>Identifying deviations</strong> - Anything that doesn't fit the normal profile is flagged as anomalous</li>
+        </ol>
+
+        <p>Examples of this approach include:</p>
+        <ul>
+            <li><strong>Statistical methods</strong> - Assume normal data follows a distribution (e.g., Gaussian)</li>
+            <li><strong>Density-based methods (LOF)</strong> - Anomalies are in low-density regions</li>
+            <li><strong>Distance-based methods</strong> - Anomalies are far from their nearest neighbors</li>
+        </ul>
+
+        <div class="key-insight">
+            <strong>Key Problem:</strong> These methods are optimized to understand normal instances, but NOT optimized to detect anomalies directly. This can lead to:
+            <ul>
+                <li>Too many false alarms (normal instances flagged as anomalies)</li>
+                <li>Missed anomalies (actual anomalies not detected)</li>
+                <li>High computational cost (O(n²) for distance calculations)</li>
+            </ul>
+        </div>
+
+        <h3>Isolation Forest's Revolutionary Approach</h3>
+        <p>Isolation Forest takes a <em>fundamentally different</em> approach:</p>
+        <ul>
+            <li><strong>EXPLICITLY isolates anomalies</strong> rather than profiling normal points</li>
+            <li>Based on a simple observation: anomalies are <strong>"few and different"</strong></li>
+        </ul>
+
+        <div class="key-insight">
+            <strong>Core Insight:</strong> Because anomalies are:
+            <ol>
+                <li><strong>Few</strong> - They are the minority in the dataset</li>
+                <li><strong>Different</strong> - They have attribute values very different from normal instances</li>
+            </ol>
+            They are much more <strong>susceptible to isolation</strong> than normal points!
+        </div>
+
+        <h3>What Does "Isolation" Mean?</h3>
+        <p>In this context, <em>isolation</em> means <strong>"separating an instance from the rest of the instances"</strong>.</p>
+
+        <p>Think of it this way: If you randomly partition data space, anomalies will be separated from other points much faster than normal points because they're already far away from the dense regions.</p>
+
+        <div class="key-insight">
+            <strong>Analogy:</strong> Imagine you're in a crowded stadium trying to isolate one person using randomly placed dividers:
+            <ul>
+                <li>A person in the dense crowd will require many dividers to isolate</li>
+                <li>A person standing alone in a corner can be isolated with just a few dividers</li>
+            </ul>
+        </div>
+
+        <h3>The Efficiency Advantage</h3>
+        <p>This isolation-based approach enables:</p>
+        <ul>
+            <li><strong>Linear time complexity</strong> O(n) with low constant</li>
+            <li><strong>No distance calculations needed</strong> - Major computational savings</li>
+            <li><strong>Sub-sampling</strong> - Works better with SMALL samples (counter-intuitive!)</li>
+            <li><strong>Low memory requirement</strong> - Only need partial models</li>
+        </ul>
+
+        <h3>Visualization: Isolation vs. Profiling</h3>
+        <img src="images/01_isolation_vs_profiling.png" alt="Isolation vs Profiling Comparison" style="width: 100%; max-width: 1200px;">
+
+        <p><strong>Key Observation:</strong> In our experiment, the anomaly required only <strong>2 partitions</strong> to isolate, while the normal point required <strong>12 partitions</strong> - the anomaly is <strong>6x easier to isolate!</strong></p>
+
+        <h3>Python Implementation</h3>
+        <p>The following code demonstrates the isolation concept by simulating random partitioning:</p>
+
+        <pre><code class="language-python">"""
+Concept 1: Visualizing Isolation vs. Profiling
+==============================================
+
+This script demonstrates the fundamental difference between:
+1. Profiling approach (learning normal behavior)
+2. Isolation approach (directly isolating anomalies)
+"""
+
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
+
+# Set random seed for reproducibility
+np.random.seed(42)
+
+# Generate data: normal points + anomalies
+n_normal = 100
+n_anomalies = 3
+
+# Normal points: clustered around origin
+normal_points = np.random.randn(n_normal, 2) * 0.5
+
+# Anomalies: far from the cluster
+anomalies = np.array([
+    [3.0, 3.5],
+    [-3.5, 2.0],
+    [2.5, -3.0]
+])
+
+# Combine data
+X = np.vstack([normal_points, anomalies])
+labels = np.array([0] * n_normal + [1] * n_anomalies)
+
+# Simulate random partitioning to isolate a normal point
+def count_partitions_to_isolate(point, all_points, max_partitions=20):
+    """
+    Simulate random partitioning until the point is isolated.
+    Returns number of partitions needed.
+    """
+    current_points = all_points.copy()
+    partitions = []
+
+    for i in range(max_partitions):
+        if len(current_points) == 1:
+            return i, partitions
+
+        # Randomly select a dimension and split value
+        dim = np.random.randint(0, 2)
+        min_val = current_points[:, dim].min()
+        max_val = current_points[:, dim].max()
+
+        if min_val == max_val:
+            return i, partitions
+
+        split_val = np.random.uniform(min_val, max_val)
+
+        # Keep only the partition containing our target point
+        if point[dim] < split_val:
+            current_points = current_points[current_points[:, dim] < split_val]
+            partitions.append((dim, split_val, 'left'))
+        else:
+            current_points = current_points[current_points[:, dim] >= split_val]
+            partitions.append((dim, split_val, 'right'))
+
+    return max_partitions, partitions
+
+# Test on a normal point vs anomaly
+normal_idx = 50
+anomaly_idx = n_normal  # First anomaly
+
+print("1. Isolating a NORMAL point (from dense cluster):")
+partitions_normal, _ = count_partitions_to_isolate(normal_points[normal_idx], X)
+print(f"   Partitions needed: {partitions_normal}")
+
+print("2. Isolating an ANOMALY point (isolated outlier):")
+partitions_anomaly, _ = count_partitions_to_isolate(anomalies[0], X)
+print(f"   Partitions needed: {partitions_anomaly}")
+
+print(f"Anomaly is {partitions_normal/partitions_anomaly:.1f}x easier to isolate!")
+</code></pre>
+
+        <p><em>Full code available at: <code>python_examples/01_isolation_vs_profiling.py</code></em></p>
+
+        <h3>Understanding Check - Questions</h3>
+
+        <div class="question">
+            <strong>Q1:</strong> Why do traditional profiling-based methods struggle with anomaly detection, even though they successfully model normal behavior?
+        </div>
+
+        <div class="question">
+            <strong>Q2:</strong> The paper states anomalies are "few and different". Explain how each of these two properties makes anomalies more susceptible to isolation.
+        </div>
+
+        <div class="question">
+            <strong>Q3:</strong> In the visualization, we saw that an anomaly required only 2 partitions while a normal point required 12 partitions. What would happen if we repeated this experiment many times with different random partitions? Would we expect similar results?
+        </div>
+
+        <div class="question">
+            <strong>Q4:</strong> Traditional distance-based methods have O(n²) complexity due to pairwise distance calculations. Why doesn't Isolation Forest need to compute distances at all?
+        </div>
+
+        <div class="question">
+            <strong>Q5:</strong> Counter-intuitively, Isolation Forest works BETTER with smaller sample sizes. Based on what you've learned about the isolation principle, can you hypothesize why this might be true?
+        </div>
+    </div>
+
+    <!-- Additional concepts will be added as we progress -->
+
+</body>
+</html>
